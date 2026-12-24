@@ -21,7 +21,10 @@ py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python source_code
 ```
+
+Run the commands from the repository root on Windows. The application opens idle; monitoring requires explicitly selecting a folder and pressing Start. Use a disposable test folder before enabling printing. Press Stop to stop watching for new files.
 
 The current monitoring loop uses a Qt timer, so it does not intentionally block the PyQt5 UI while polling. The checked-in printing workflow is still incomplete, so do not rely on this prototype for unattended printing yet.
 
@@ -68,5 +71,5 @@ See `CHANGELOG.md` for release notes.
 
 1. Wait for files to become stable before printing.
 2. Add printer selection, status reporting, and retry/error handling.
-3. Rename `source_code` to a normal Python entry point and add a Windows packaging workflow.
+3. Add a packaged Windows release and conventional filename; the current extensionless script can already be launched as shown above.
 4. Add tests for file detection and print-job state handling before enabling an update checker.

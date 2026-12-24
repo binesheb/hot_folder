@@ -12,6 +12,8 @@ The project intends to follow [Semantic Versioning](https://semver.org/) once ru
 
 ### Fixed
 
+- Launch the desktop application when running `python source_code`, without starting folder monitoring until the operator explicitly presses Start.
+
 - Wait for new files to keep the same size and modification time for one polling interval before sending them to the registered printer, reducing the risk of printing partially copied files.
 - Keep temporarily unavailable pending files queued for another polling interval instead of losing them after a transient filesystem error.
 - Ignore directories detected in the hot folder instead of attempting to send them to the registered print handler.

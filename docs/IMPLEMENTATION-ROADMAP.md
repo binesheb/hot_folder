@@ -100,3 +100,14 @@ Define project-appropriate health signals, structured logs, metrics, diagnostics
 ### Release-gate evidence
 
 Record build/test commands and results, SAST/SCA/secret/license outputs, applicable packaging/update integrity checks, SBOM and provenance where feasible, least-privilege CI review, deployment/rollback evidence and recovery evidence where stateful data exists. Apply NIST SSDF SP 800-218 v1.1, CWE classifications, SLSA and OpenSSF Scorecard practices; apply OWASP ASVS 5.0.0 only where web/API components exist, and relevant CIS/vendor guidance for the target platform. Do not claim compliance from this checklist. Status remains NOT ASSESSED until evidence, reviewer and review date are recorded.
+
+## HF-MAINT-001 — Desktop startup entry point
+
+- **Severity / confidence:** High functional impact / high confidence.
+- **Evidence:** Prior main commit `6f18def79b056d234b242cb7016edd6b9e8541a9`, file `source_code`: defines `PrintFolderApp` but never constructs a QApplication or starts its event loop when run directly.
+- **Impact:** The documented Windows prototype can import or compile, yet invoking its script does not open the desktop application.
+- **Remediation:** Add an explicit guarded entry point; retain the window for the event loop; document `python source_code` and add an offscreen startup regression to the existing Windows CI. Startup must not start monitoring or send any print job.
+- **Status:** FIXED—UNVERIFIED pending exact-commit CI.
+- **Acceptance criteria:** Existing imports and compilation pass; startup regression executes the script as `__main__` and observes one visible window, inactive monitoring, disabled Start, enabled folder selection, and no ShellExecute calls.
+- **Dependencies / verification boundary:** Windows + PyQt5 + pywin32. CI smoke tests substitute the event loop and mock printing; actual interactive startup, printer behavior and unattended file stability remain separate physical Windows qualification.
+- **Residual risk:** A passing startup test does not establish safe or correct unattended printing. No release or production use is authorized. Keep the experimental status until file-copy, error, retry and printer-specific acceptance tests pass.
