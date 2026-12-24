@@ -26,6 +26,7 @@ jobs:
       - name: Verify runtime imports
         run: python -c "import runpy; runpy.run_path('source_code', run_name='__ci__')"
       - name: Check idle startup without printing
+        timeout-minutes: 2
         env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m unittest test_startup.py
+          QT_QPA_PLATFORM: windows
+        run: python -X faulthandler -u -m unittest -v test_startup
