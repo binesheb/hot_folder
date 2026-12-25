@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Hot Folder</title>
+  <desc id="desc">Amber watched folder and printed document on a deep navy app-icon tile.</desc>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="#132238"/>
+  <path d="M103 186a26 26 0 0 1 26-26h68l35 35h153a26 26 0 0 1 26 26v97H103z" fill="#AC5B21"/>
+  <path d="M104 227h304v104a29 29 0 0 1-29 29H133a29 29 0 0 1-29-29z" fill="#F5AC47"/>
+  <path d="M104 215a29 29 0 0 1 29-29h56l33 32h156a30 30 0 0 1 30 30v9H104z" fill="#F9C66D"/>
+  <rect x="167" y="281" width="178" height="21" rx="10.5" fill="#132238"/>
+  <path d="M188 291h136v97a14 14 0 0 1-14 14H202a14 14 0 0 1-14-14z" fill="#F7F4EA"/>
+  <path d="M216 325h80M216 351h80M216 377h48" fill="none" stroke="#68788D" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="374" cy="271" r="7" fill="#132238"/>
+</svg>

@@ -1,5 +1,7 @@
 # Hot Folder
 
+<img src="assets/logo.svg" width="128" height="128" alt="Hot Folder logo">
+
 A small Windows desktop utility concept for automatically printing files that appear in a selected folder.
 
 ## Current status
