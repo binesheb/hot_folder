@@ -81,7 +81,10 @@ class PrintFolderApp(QWidget):
         # Open a file dialog to select the folder to monitor
         options = QFileDialog.Options()
         options |= QFileDialog.ShowDirsOnly
-        self.folder_path = QFileDialog.getExistingDirectory(self, 'Select Folder', options=options)
+        selected_folder = QFileDialog.getExistingDirectory(self, 'Select Folder', options=options)
+        if not selected_folder:
+            return
+        self.folder_path = selected_folder
         
         # Update the folder label and enable the print option combo box
         if self.folder_path:
