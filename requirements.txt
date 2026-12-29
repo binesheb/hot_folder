@@ -1,5 +1,5 @@
 # Runtime dependencies for the experimental Windows prototype.
 # Keep dependencies on maintained release lines; avoid deprecated/unmaintained packages.
 # Temporarily exclude 5.15.12 while qualifying its Windows QApplication initialization.
-PyQt5>=5.15,<6,!=5.15.12
+PyQt5!=5.15.12,>=5.15.13,<6
 pywin32>=306
