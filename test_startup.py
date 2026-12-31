@@ -1,8 +1,12 @@
-"""Exercise the desktop entry point and real Qt event loop without printing."""
+"""Exercise desktop startup and file monitoring without real printing."""
 
+import os
 import runpy
+import tempfile
 import unittest
-from unittest.mock import patch
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from PyQt5.QtCore import QTimer
 from PyQt5.QtWidgets import QApplication
@@ -51,6 +55,87 @@ class StartupTest(unittest.TestCase):
         if callback_errors:
             raise callback_errors[0]
         self.assertEqual(observations, ["idle"])
+
+
+class FileStabilityTest(unittest.TestCase):
+    def setUp(self):
+        self.poll = runpy.run_path("source_code")["PrintFolderApp"].check_for_new_files
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name) / "watch"
+        self.folder.mkdir()
+        self.file = self.folder / "synthetic.txt"
+        self.file.write_text("test", encoding="utf-8")
+        self.app = SimpleNamespace(
+            folder_path=str(self.folder),
+            file_list=[],
+            pending_files={},
+            print_option="/P /DDUPLEX=1",
+            status_label=Mock(),
+        )
+
+    def test_folder_read_failure_breaks_stability(self):
+        with patch("win32api.ShellExecute", return_value=33) as print_file:
+            self.poll(self.app)
+            with patch("os.listdir", side_effect=PermissionError("synthetic scan error")):
+                self.poll(self.app)
+            self.poll(self.app)
+            print_file.assert_not_called()
+            self.poll(self.app)
+            self.poll(self.app)
+            print_file.assert_called_once()
+
+    def test_file_stat_failure_breaks_stability(self):
+        actual_stat = os.stat
+
+        def intermittent_stat(path, *args, **kwargs):
+            if os.fspath(path) == str(self.file):
+                raise PermissionError("synthetic file error")
+            return actual_stat(path, *args, **kwargs)
+
+        with patch("win32api.ShellExecute", return_value=33) as print_file:
+            self.poll(self.app)
+            with patch("os.stat", side_effect=intermittent_stat):
+                self.poll(self.app)
+            self.poll(self.app)
+            print_file.assert_not_called()
+            self.poll(self.app)
+            print_file.assert_called_once()
+
+    def test_changed_file_identity_requires_another_poll(self):
+        actual_stat = os.stat
+
+        def replacement_stat(path, *args, **kwargs):
+            observed = actual_stat(path, *args, **kwargs)
+            if os.fspath(path) == str(self.file):
+                # Same size and timestamp, but a different filesystem identity.
+                return SimpleNamespace(
+                    st_mode=observed.st_mode,
+                    st_size=observed.st_size,
+                    st_mtime_ns=observed.st_mtime_ns,
+                    st_dev=observed.st_dev,
+                    st_ino=observed.st_ino + 1,
+                )
+            return observed
+
+        with patch("win32api.ShellExecute", return_value=33) as print_file:
+            self.poll(self.app)
+            with patch("os.stat", side_effect=replacement_stat):
+                self.poll(self.app)
+                print_file.assert_not_called()
+                self.poll(self.app)
+            print_file.assert_called_once()
+
+    def test_directories_never_print_and_failed_request_not_retried(self):
+        (self.folder / "directory").mkdir()
+        with patch("win32api.ShellExecute", return_value=31) as print_file:
+            self.poll(self.app)
+            self.poll(self.app)
+            self.poll(self.app)
+            self.assertEqual(self.app.pending_files, {})
+            print_file.assert_called_once_with(
+                0, "print", str(self.file), self.app.print_option, ".", 0
+            )
 
 
 if __name__ == "__main__":

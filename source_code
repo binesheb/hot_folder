@@ -1,4 +1,5 @@
 import os
+import stat
 import sys
 import win32api
 import win32print
@@ -136,6 +137,9 @@ class PrintFolderApp(QWidget):
         try:
             updated_file_list = os.listdir(self.folder_path)
         except OSError:
+            # A missed scan breaks consecutive stability observations.
+            for file_path in self.pending_files:
+                self.pending_files[file_path] = None
             self.status_label.setText('Status: Folder temporarily unavailable')
             return
         
@@ -143,27 +147,36 @@ class PrintFolderApp(QWidget):
         new_files = [f for f in updated_file_list if f not in self.file_list]
         for new_file in new_files:
             file_path = os.path.join(self.folder_path, new_file)
-            if os.path.isfile(file_path):
-                self.pending_files.setdefault(file_path, None)
+            # Keep newly discovered names pending until a successful stat classifies them.
+            self.pending_files.setdefault(file_path, None)
         
         # Re-check pending files on every polling interval so a file can become stable
         # even after it has entered self.file_list.
         for file_path in list(self.pending_files):
             new_file = os.path.basename(file_path)
-            if not os.path.isfile(file_path):
+            try:
+                observed = os.stat(file_path)
+            except FileNotFoundError:
                 self.pending_files.pop(file_path, None)
                 continue
-            
-            try:
-                # Wait for the file's size and modification time to remain unchanged
-                # for one polling interval before handing it to the registered printer.
-                signature = (os.path.getsize(file_path), os.stat(file_path).st_mtime_ns)
-                previous_signature = self.pending_files[file_path]
-                if previous_signature is None or previous_signature != signature:
-                    self.pending_files[file_path] = signature
-                    continue
+            except OSError:
+                # Access/metadata errors must not count as a successful stable poll.
+                self.pending_files[file_path] = None
+                self.status_label.setText(f'Status: Waiting for file ({new_file})')
+                continue
+            if not stat.S_ISREG(observed.st_mode):
                 self.pending_files.pop(file_path, None)
+                continue
 
+            # Compare a single successful snapshot of file identity, size and mtime.
+            signature = (observed.st_dev, observed.st_ino, observed.st_size, observed.st_mtime_ns)
+            previous_signature = self.pending_files[file_path]
+            if previous_signature is None or previous_signature != signature:
+                self.pending_files[file_path] = signature
+                continue
+            self.pending_files.pop(file_path, None)
+
+            try:
                 # ShellExecute returns a value <= 32 for failure; keep monitoring if one job fails.
                 result = win32api.ShellExecute(0, "print", file_path, self.print_option, ".", 0)
                 if result <= 32:
@@ -171,8 +184,8 @@ class PrintFolderApp(QWidget):
                 else:
                     self.status_label.setText(f'Status: Sent to printer ({new_file})')
             except (OSError, pywintypes.error):
-                if file_path not in self.pending_files:
-                    self.status_label.setText(f'Status: Print request error ({new_file})')
+                # Do not automatically re-submit an ambiguous print request.
+                self.status_label.setText(f'Status: Print request error ({new_file})')
                 continue
 
         self.file_list = updated_file_list

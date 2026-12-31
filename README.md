@@ -71,7 +71,7 @@ See `CHANGELOG.md` for release notes.
 
 ## Next steps
 
-1. Wait for files to become stable before printing.
+1. Qualify the consecutive stability checks on real copy workloads before printing unattended.
 2. Add printer selection, status reporting, and retry/error handling.
 3. Add a packaged Windows release and conventional filename; the current extensionless script can already be launched as shown above.
 4. Add tests for file detection and print-job state handling before enabling an update checker.
