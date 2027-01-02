@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -125,6 +126,49 @@ class FileStabilityTest(unittest.TestCase):
                 print_file.assert_not_called()
                 self.poll(self.app)
             print_file.assert_called_once()
+
+    def test_link_and_reparse_point_never_submit(self):
+        actual_stat = os.stat
+
+        for mode, attributes in (
+            (stat.S_IFLNK, 0),
+            (stat.S_IFREG, stat.FILE_ATTRIBUTE_REPARSE_POINT),
+        ):
+            with self.subTest(mode=mode, attributes=attributes):
+                self.app.file_list = []
+                self.app.pending_files = {}
+                calls = []
+
+                def linked_stat(path, *args, **kwargs):
+                    if os.fspath(path) == str(self.file):
+                        calls.append(kwargs.get("follow_symlinks"))
+                        return SimpleNamespace(st_mode=mode, st_file_attributes=attributes)
+                    return actual_stat(path, *args, **kwargs)
+
+                with patch("os.stat", side_effect=linked_stat):
+                    with patch("win32api.ShellExecute") as print_file:
+                        self.poll(self.app)
+                        self.poll(self.app)
+                        print_file.assert_not_called()
+                self.assertEqual(calls, [False])
+                self.assertEqual(self.app.pending_files, {})
+
+    def test_pending_file_replaced_by_link_never_submits(self):
+        actual_stat = os.stat
+
+        def replaced_stat(path, *args, **kwargs):
+            if os.fspath(path) == str(self.file):
+                self.assertIs(kwargs.get("follow_symlinks"), False)
+                return SimpleNamespace(st_mode=stat.S_IFLNK, st_file_attributes=0)
+            return actual_stat(path, *args, **kwargs)
+
+        with patch("win32api.ShellExecute") as print_file:
+            self.poll(self.app)
+            with patch("os.stat", side_effect=replaced_stat):
+                self.poll(self.app)
+            self.poll(self.app)
+            print_file.assert_not_called()
+        self.assertEqual(self.app.pending_files, {})
 
     def test_directories_never_print_and_failed_request_not_retried(self):
         (self.folder / "directory").mkdir()

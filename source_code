@@ -155,7 +155,7 @@ class PrintFolderApp(QWidget):
         for file_path in list(self.pending_files):
             new_file = os.path.basename(file_path)
             try:
-                observed = os.stat(file_path)
+                observed = os.stat(file_path, follow_symlinks=False)
             except FileNotFoundError:
                 self.pending_files.pop(file_path, None)
                 continue
@@ -164,7 +164,9 @@ class PrintFolderApp(QWidget):
                 self.pending_files[file_path] = None
                 self.status_label.setText(f'Status: Waiting for file ({new_file})')
                 continue
-            if not stat.S_ISREG(observed.st_mode):
+            if (not stat.S_ISREG(observed.st_mode)
+                    or getattr(observed, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                # Never submit an observed symbolic link or Windows reparse point.
                 self.pending_files.pop(file_path, None)
                 continue
 
